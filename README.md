@@ -2,7 +2,7 @@
 
 **Open source** — free for anyone to use, modify, and share under the [MIT License](LICENSE).
 
-Share one live **`claude`** (Claude Code) terminal with your team over the office LAN. One person runs `colabterm host`; teammates run `colabterm join` and see the same real CLI screen in their own terminal. One **driver** types at a time; anyone can take over with **Ctrl-] d**.
+Share one live **`claude`** (Claude Code) terminal with your team over the office LAN. One person runs `colabterm host`; teammates run `colabterm join` and see the same real CLI screen in their own terminal. One **driver** types at a time; anyone can take over with **F2** (function keys — no awkward Ctrl-] chords).
 
 | | |
 |---|---|
@@ -71,15 +71,17 @@ colabterm attach <session-id>   # reconnect later (`colabterm sessions` lists th
 
 ## In-session keys
 
-| Keys | Effect |
+| Key | Effect |
 |---|---|
 | Typing | Sent to claude only if you are the **driver** (otherwise ignored + beep) |
 | *(just type)* | If the driver has been idle ~2s, you become driver |
-| **Ctrl-] d** | Take the wheel immediately |
-| **Ctrl-] w** | Who is online |
-| **Ctrl-] i** | Host only: copy join command to clipboard |
-| **Ctrl-] q** | Leave (host ends the session for everyone) |
-| Ctrl-] Ctrl-] | Send a literal Ctrl-] to claude |
+| **F2** | Take the wheel immediately |
+| **F3** | Who is online |
+| **F5** | Host only: copy join command to clipboard |
+| **F4** | Leave (host ends the session for everyone) |
+| **F1** | Show shortcut help in the title bar |
+
+On laptops that need **Fn** for F-keys, use **Fn+F2**, etc. Legacy: **Ctrl-]** then `d` / `w` / `q` / `i` still works.
 
 Status appears in the **terminal title** (e.g. `colabterm 6d229502 · watching Alex · 3 online`). Window size follows the driver.
 

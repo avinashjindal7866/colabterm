@@ -24,8 +24,8 @@ const HELP = `colabterm — share one live \`claude\` terminal with your team ov
   colabterm who | code [--new] | kick <name> | role <name> viewer|contributor
       Owner commands, from another terminal on the host laptop.
   colabterm netcheck [<host-ip>]                              test laptop-to-laptop reachability
-Inside a session, Ctrl-] is colabterm's key:  Ctrl-] d = drive · Ctrl-] q = leave · Ctrl-] w = who
-  · Ctrl-] i = copy the join command (host only)
+Inside a session:  F2 = drive · F3 = who · F4 = leave · F5 = copy join command (host only) · F1 = help
+  (legacy: Ctrl-] then d / q / w / i)
 The terminal title shows who is driving. Only the driver's keys reach claude.
 `;
 const wsUrl = (addr: string): string => `ws://${addr.includes(':') ? addr : `${addr}:${DEFAULT_PORT}`}/ws`;
@@ -95,7 +95,7 @@ async function host(argv: string[]): Promise<void> {
   for (const ip of lanIPs().length ? lanIPs() : ['<your-ip>']) console.log(`  colabterm join ${ip}:${srv.port} --code ${hub.joinCode} --name <their name>`);
   const fw = checkFirewall();
   if (fw) console.log(fw);
-  console.log('Inside: Ctrl-] d = drive · Ctrl-] q = end the session · Ctrl-] w = who · Ctrl-] i = copy this join command');
+  console.log('Inside: F2 = drive · F4 = end session · F3 = who · F5 = copy join command · F1 = help');
   if (headless) {
     console.log(`Owner screen from this laptop: colabterm attach ${sessionId}`);
     return; // runs until SIGINT/SIGTERM or the program exits

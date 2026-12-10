@@ -47,8 +47,7 @@ rows: 24 }) {
   return { c, stdin, stdout, done };
 }
 describe('TerminalClient', () => {
-  it('owner drives, teammate watches; take-over with Ctrl-] d; title tracks the driver; raw mode on then off', 
-async () => {
+  it('owner drives, teammate watches; take-over with F2; title tracks the driver; raw mode on then off', async () => {
     const { hub, srv } = await host();
     const url = `ws://127.0.0.1:${srv.port}/ws`;
     const a = client(url, { token: hub.ownerToken });
@@ -60,12 +59,12 @@ async () => {
     await until(() => b.stdout.out.includes('typed-by-avinash'));
     b.stdin.write('ignored');
     await until(() => b.stdout.out.includes('\x07'));
-    b.stdin.write('\x1dd');
+    b.stdin.write('\x1bOQ');
     await until(() => a.stdout.titles().at(-1)!.includes('watching Rahul'));
     b.stdin.write('typed-by-rahul\r');
     await until(() => a.stdout.out.includes('typed-by-rahul'));
     expect(a.stdout.out).not.toContain('ignored');
-    b.stdin.write('\x1dq');
+    b.stdin.write('\x1bOS');
     const reason = await b.done;
     expect(reason).toMatch(/left/);
     expect(b.stdin.raw).toBe(false);
@@ -78,7 +77,7 @@ expect(tail).toContain(m);
     const firstSnap = b.stdout.out.indexOf('\x1b[H\x1b[2J\x1b[3J');
     expect(b.stdout.out.slice(Math.max(0, firstSnap - 120), firstSnap)).toContain('\x1b[?2004l');
   });
-  it('owner presses Ctrl-] i: the join command is copied to the clipboard and the title says so', async () => {
+  it('owner presses F5: the join command is copied to the clipboard and the title says so', async () => {
     const { hub, srv } = await host();
     hub.setJoinAddrs(['192.168.0.108:4545']);
     const stdin = fakeStdin(); const stdout = new FakeTty();
@@ -87,7 +86,7 @@ expect(tail).toContain(m);
 stdout, copy: (t) => { copied = t; return true; } });
     void c.run(); cleanup.push(() => c.stop());
     await until(() => stdout.titles().some((t) => t.includes('you are driving')));
-    stdin.write('\x1di');
+    stdin.write('\x1b[15~');
     await until(() => !!copied);
     expect(copied).toBe(`colabterm join 192.168.0.108:4545 --code ${hub.joinCode} --name <your name>`);
     await until(() => stdout.titles().some((t) => t.includes('copied')));

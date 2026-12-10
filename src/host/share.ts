@@ -88,7 +88,7 @@ string; takeoverIdleMs?: number }) {
           if (me.role === 'viewer') return this.fail(live, 'not_driver', 'You are a viewer: you can watch, not type.', false);
           // Just start typing: you take over once the driver has been quiet for a moment, so two people never mix keys.
           if (this.driver && Date.now() - this.lastDriverInput < this.takeoverIdleMs) {
-            return this.fail(live, 'not_driver', `${this.driver.name} is typing. Wait a moment, or press Ctrl-] d.`, false);
+            return this.fail(live, 'not_driver', `${this.driver.name} is typing. Wait a moment, or press F2.`, false);
           }
           this.setDriver(live);
         }
@@ -161,7 +161,7 @@ cwd: session.cwd,
       live.pending = [];
       live.ready = true;
     });
-    // The first person to arrive drives; everyone after watches until they take over (Ctrl-] d).
+    // The first person to arrive drives; everyone after watches until they take over (F2).
     if (!this.driver && me.role !== 'viewer') this.setDriver(live);
     else this.broadcastState();
   }

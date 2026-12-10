@@ -1,3 +1,4 @@
+# Canonical copy for releases: https://github.com/avinashjindal7866/homebrew-colabterm
 class Colabterm < Formula
   desc "Open-source shared Claude Code terminal over the office LAN"
   homepage "https://github.com/avinashjindal7866/colabterm"
