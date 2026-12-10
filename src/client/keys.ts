@@ -3,9 +3,17 @@ import type { StateMsg } from '../shared/protocol.js';
 /** Legacy telnet escape (still recognized). */
 export const PREFIX = '\x1d';
 
-export type Action = 'take' | 'leave' | 'who' | 'invite' | 'help';
+export type Action = 'take' | 'leave' | 'who' | 'invite' | 'help' | 'draft' | 'raise' | 'catchup';
 
-const LETTERS: Record<string, Action> = { d: 'take', q: 'leave', w: 'who', i: 'invite' };
+const LETTERS: Record<string, Action> = {
+  d: 'take',
+  q: 'leave',
+  w: 'who',
+  i: 'invite',
+  p: 'draft',
+  r: 'raise',
+  c: 'catchup',
+};
 
 /** Common terminal encodings for function keys (xterm / iTerm / Windows Terminal). */
 const FN_SEQUENCES: [string, Action][] = [
@@ -19,7 +27,7 @@ const FN_SEQUENCES: [string, Action][] = [
   ['\x1bOS', 'leave'],
   ['\x1b[15~', 'invite'],
   ['\x1b[17~', 'invite'],
-].sort((a, b) => b[0].length - a[0].length);
+].sort((a, b) => b[0].length - a[0].length) as [string, Action][];
 
 /** Exported for tests (F2 = drive in xterm SS3 mode). */
 export const F2_DRIVE = '\x1bOQ';
@@ -27,7 +35,7 @@ export const F4_LEAVE = '\x1bOS';
 export const F5_INVITE = '\x1b[15~';
 
 export const HELP =
-  'colabterm: F2 = drive · F3 = who · F4 = leave · F5 = invite (host) · F1 = help · (legacy: Ctrl-] then d/q/w/i)';
+  'colabterm: F2 drive · F3 who · F4 leave · F5 invite (host) · F1 help · Ctrl-] p draft queue · r raise hand · c catch-up';
 
 function consumeFunctionKeys(chunk: string): { rest: string; actions: Action[] } {
   const actions: Action[] = [];
@@ -123,7 +131,10 @@ export function titleFor(
   else if (s.driverId === myId) parts.push('you are driving');
   else parts.push(`watching ${s.driverName}`);
   parts.push(`${s.online.length} online`);
-  if (s.driverId !== myId) parts.push('F2 to drive');
+  const raised = s.raised ?? [];
+  if (raised.length && s.driverId === myId) parts.push(`${raised.join(', ')} want to type`);
+  else if (raised.length && s.driverId !== myId) parts.push(`raised: ${raised.join(', ')}`);
+  if (s.driverId !== myId) parts.push('F2 to drive · Ctrl-] p draft');
   if (s.driverId !== myId && (mySize.cols < s.cols || mySize.rows < s.rows))
     parts.push(`enlarge window to ${s.cols}x${s.rows}`);
   return parts.join(' · ');

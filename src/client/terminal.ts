@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { parseServerMsg, PROTOCOL_VERSION, type ClientMsg, type ServerMsg, type StateMsg } from 
 '../shared/protocol.js';
 import { HELP, KeyRouter, titleFor } from './keys.js';
+import { DraftEditor } from './draft.js';
 export type Auth = { joinCode: string; name: string } | { token: string };
 export interface Me { sessionId: string; participantId: string; name: string; role: string; cwd: string; token: 
 string; joinCode?: string }
@@ -34,6 +35,7 @@ export class TerminalClient extends EventEmitter {
   private me: Me | null = null;
   private state: StateMsg | null = null;
   private keys = new KeyRouter();
+  private draft = new DraftEditor();
   private backoff: number;
   private timer: NodeJS.Timeout | null = null;
   private titleTimer: NodeJS.Timeout | null = null;
@@ -134,17 +136,49 @@ this.ws.send(JSON.stringify(m)); }
         if ((this.opts.copy ?? pbcopy)(m.text)) this.flash('colabterm · join command copied — paste it to your team');
         else this.flash(`colabterm · ${m.text.split('\n')[0]}`);
         return;
+      case 'alert':
+        this.write('\x07');
+        this.flash(`colabterm · ${m.text}`);
+        return;
     }
   }
   private onKeys = (buf: Buffer | string): void => {
+    const chunk = buf.toString();
+    if (this.draft.active) {
+      for (const ch of chunk) {
+        const r = this.draft.key(ch);
+        if (this.draft.active) this.title(`colabterm · ${this.draft.titlePrefix()}`);
+        if (r.kind === 'submit') {
+          this.send({ type: 'queue', text: r.text + '\r' });
+          this.flash('colabterm · prompt queued — runs when the driver goes idle');
+          this.refreshTitle();
+        } else if (r.kind === 'cancel') {
+          this.flash('colabterm · draft cancelled');
+          this.refreshTitle();
+        }
+      }
+      return;
+    }
     const isDriver = !!this.me && this.state?.driverId === this.me.participantId;
-    const { send, actions, bell } = this.keys.feed(buf.toString(), isDriver);
+    const { send, actions, bell } = this.keys.feed(chunk, isDriver);
     if (send) this.send({ type: 'input', data: send });
     if (bell) this.write('\x07');
     for (const a of actions) {
       if (a === 'take') this.send({ type: 'take' });
       if (a === 'who') this.send({ type: 'cmd', name: 'who', args: [] });
       if (a === 'invite') this.send({ type: 'cmd', name: 'invite', args: [] });
+      if (a === 'catchup') this.send({ type: 'cmd', name: 'catchup', args: [] });
+      if (a === 'draft') {
+        if (this.me?.role === 'viewer') this.flash('colabterm · viewers cannot queue prompts');
+        else {
+          this.draft.enter();
+          this.title(`colabterm · ${this.draft.titlePrefix()}`);
+        }
+      }
+      if (a === 'raise') {
+        if (this.me?.role === 'viewer') this.flash('colabterm · viewers cannot raise hand');
+        else this.send({ type: 'raise', up: true });
+      }
       if (a === 'help') this.flash(HELP);
       if (a === 'leave') this.end('You left the session.');
     }

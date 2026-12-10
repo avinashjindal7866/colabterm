@@ -32,6 +32,9 @@ describe('KeyRouter', () => {
     expect(k.feed('\x1dq', true).actions).toEqual(['leave']);
     expect(k.feed('\x1dw', true)).toEqual({ send: '', actions: ['who'], bell: false });
     expect(k.feed('\x1di', false).actions).toEqual(['invite']);
+    expect(k.feed('\x1dp', false).actions).toEqual(['draft']);
+    expect(k.feed('\x1dr', false).actions).toEqual(['raise']);
+    expect(k.feed('\x1dc', false).actions).toEqual(['catchup']);
   });
   it('the prefix can arrive in its own chunk', () => {
     const k = new KeyRouter();
@@ -53,7 +56,7 @@ describe('titleFor', () => {
   const base = { driverId: 'r', driverName: 'Rahul', online: ['Avinash', 'Rahul'], cols: 100, rows: 30 };
   it('names the driver and the head count', () => {
     expect(titleFor(base, 'a', { cols: 120, rows: 40 }, 's1')).toBe(
-      'colabterm s1 · watching Rahul · 2 online · F2 to drive',
+      'colabterm s1 · watching Rahul · 2 online · F2 to drive · Ctrl-] p draft',
     );
   });
   it('says when I am driving', () => {

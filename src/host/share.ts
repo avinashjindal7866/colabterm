@@ -1,4 +1,8 @@
 import { hashToken, newJoinCode, newToken, Strikes } from './auth.js';
+import { AttributionLog } from './attribution.js';
+import { looksLikeApprovalPrompt } from './approval.js';
+import { allowClientIp } from './office.js';
+import { ReplayBuffer } from './replay.js';
 import type { ParticipantRow, Store } from './store.js';
 import type { TermSession } from './term.js';
 import { PROTOCOL_VERSION, type ClientMsg, type Role, type ServerMsg } from '../shared/protocol.js';
@@ -33,9 +37,24 @@ export class ShareHub {
   /** A watcher who types takes over once the driver has been quiet this long. */
   private takeoverIdleMs: number;
   private lastDriverInput = 0;
-  constructor(opts: { store: Store; sessionId: string; term: TermSession; ownerName: string; programName?: 
-string; takeoverIdleMs?: number }) {
+  private readonly attribution = new AttributionLog();
+  private readonly replay = new ReplayBuffer();
+  private readonly lanOnly: boolean;
+  private readonly promptQueue: { live: Live; text: string; name: string }[] = [];
+  private raised = new Map<string, string>();
+  private lastPromptBy: string | null = null;
+  private approvalActive = false;
+  constructor(opts: {
+    store: Store;
+    sessionId: string;
+    term: TermSession;
+    ownerName: string;
+    programName?: string;
+    takeoverIdleMs?: number;
+    lanOnly?: boolean;
+  }) {
     this.takeoverIdleMs = opts.takeoverIdleMs ?? 2000;
+    this.lanOnly = opts.lanOnly ?? false;
     this.store = opts.store;
     this.sessionId = opts.sessionId;
     this.term = opts.term;
@@ -45,6 +64,8 @@ string; takeoverIdleMs?: number }) {
     if (existing) this.store.setTokenHash(existing.id, hashToken(this.ownerToken));
     else this.store.addParticipant(this.sessionId, opts.ownerName, 'owner', hashToken(this.ownerToken));
     this.term.onData((data) => {
+      this.replay.append(data);
+      this.scanApproval(data);
       for (const l of this.lives) {
         if (!l.pid || l.control) continue;
         if (l.ready) l.conn.send({ type: 'output', data });
@@ -59,6 +80,11 @@ string; takeoverIdleMs?: number }) {
   /** host:port addresses teammates can reach; used by the owner's invite command. */
   setJoinAddrs(addrs: string[]): void { this.joinAddrs = addrs; }
   connect(conn: Conn): ConnHandlers {
+    if (!allowClientIp(conn.ip, this.lanOnly)) {
+      conn.send({ type: 'error', code: 'forbidden', message: 'Office-only mode: this address is not on the LAN.' });
+      conn.close();
+      return { onMessage: () => {}, onClose: () => {} };
+    }
     const live: Live = { conn, pid: null, name: '', cols: 80, rows: 24, control: false, ready: false, pending: [] };
     this.lives.add(live);
     return { onMessage: (m) => this.onMessage(live, m), onClose: () => this.onClose(live) };
@@ -101,7 +127,9 @@ string; takeoverIdleMs?: number }) {
           } else this.undoSuspend(live.name);
         }
         this.lastDriverInput = Date.now();
+        if (data.includes('\r') || data.includes('\n')) this.notePrompt(live.name, data);
         if (data) this.term.write(data);
+        void this.scheduleQueueFlush();
         return;
       }
       case 'resize':
@@ -113,6 +141,21 @@ string; takeoverIdleMs?: number }) {
         if (live.control) return;
         if (me.role === 'viewer') return this.fail(live, 'forbidden', 'Viewers cannot drive.', false);
         this.setDriver(live);
+        this.clearRaised(live.pid!);
+        return;
+      case 'queue':
+        if (live.control) return;
+        if (me.role === 'viewer') return this.fail(live, 'forbidden', 'Viewers cannot queue prompts.', false);
+        this.promptQueue.push({ live, text: m.text, name: live.name });
+        live.conn.send({ type: 'info', text: `Queued (${this.promptQueue.length} in line). Runs when the driver goes idle.` });
+        this.maybeFlushQueue();
+        return;
+      case 'raise':
+        if (live.control) return;
+        if (me.role === 'viewer') return this.fail(live, 'forbidden', 'Viewers cannot raise hand.', false);
+        if (m.up) this.raised.set(live.pid!, live.name);
+        else this.raised.delete(live.pid!);
+        this.broadcastState();
         return;
       case 'cmd':
         return this.onCmd(live, me, m.name, m.args);
@@ -200,12 +243,28 @@ cwd: session.cwd,
         if (role === 'viewer' && this.driver?.pid === target.id) this.pickNewDriver();
         return info(`${target.name} is now ${role}.`);
       }
+      case 'timeline':
+        return info(this.attribution.formatTimeline(25));
+      case 'coauthors':
+        return info(this.attribution.coAuthorTrailers());
+      case 'catchup': {
+        const recent = this.attribution.formatTimeline(8);
+        const screen = this.replay.excerpt(2500).trim();
+        const tail = screen ? `\n\n--- recent screen ---\n${screen.slice(-2000)}` : '';
+        return info(`${recent}${tail}`);
+      }
+      case 'replay': {
+        if (!isOwner) return this.fail(live, 'forbidden', 'Replay is for the owner.', false);
+        const ex = this.replay.excerpt(8000);
+        return info(ex ? `Last ~10 min (truncated):\n${ex.slice(-7500)}` : 'Replay buffer is empty.');
+      }
       default:
-        return info(`Unknown command ${name}. Try: who, invite, code [new], kick <name>, role <name> viewer|contributor`);
+        return info(`Unknown command ${name}. Try: who, invite, code [new], kick, role, timeline, coauthors, catchup, replay`);
     }
   }
   private onClose(live: Live): void {
     this.lives.delete(live);
+    if (live.pid) this.raised.delete(live.pid);
     if (this.ended || !live.pid || live.control) return;
     if (this.driver === live) this.pickNewDriver();
     else this.broadcastState();
@@ -213,8 +272,64 @@ cwd: session.cwd,
   // ---------- driver ----------
   private setDriver(live: Live): void {
     this.driver = live;
+    if (live.pid) this.clearRaised(live.pid);
     this.term.resize(live.cols, live.rows);
     this.broadcastState();
+  }
+  private clearRaised(pid: string): void {
+    this.raised.delete(pid);
+    this.broadcastState();
+  }
+  private notePrompt(name: string, data: string): void {
+    const parts = data.split(/\r?\n/);
+    const line = parts[parts.length - 2] ?? parts[0] ?? '';
+    const trimmed = line.trim();
+    if (trimmed) {
+      this.attribution.record(name, trimmed);
+      this.lastPromptBy = name;
+    }
+  }
+  private queueFlushTimer: NodeJS.Timeout | null = null;
+  private scheduleQueueFlush(): void {
+    if (this.queueFlushTimer) return;
+    this.queueFlushTimer = setTimeout(() => {
+      this.queueFlushTimer = null;
+      this.maybeFlushQueue();
+    }, this.takeoverIdleMs + 50);
+    this.queueFlushTimer.unref?.();
+  }
+  private maybeFlushQueue(): void {
+    if (!this.promptQueue.length || this.ended) return;
+    if (this.driver && Date.now() - this.lastDriverInput < this.takeoverIdleMs) return;
+    const item = this.promptQueue.shift()!;
+    if (!this.lives.has(item.live) || !item.live.pid) return;
+    const me = this.store.participant(item.live.pid);
+    if (!me || me.revoked || me.role === 'viewer') {
+      this.maybeFlushQueue();
+      return;
+    }
+    this.setDriver(item.live);
+    this.lastDriverInput = Date.now();
+    this.attribution.record(item.name, item.text);
+    this.lastPromptBy = item.name;
+    this.term.write(item.text);
+    for (const l of this.lives) {
+      if (l.pid && !l.control) l.conn.send({ type: 'info', text: `Queued prompt from ${item.name} is running.` });
+    }
+  }
+  private scanApproval(data: string): void {
+    const waiting = looksLikeApprovalPrompt(data);
+    if (waiting && !this.approvalActive) {
+      this.approvalActive = true;
+      const who = this.lastPromptBy;
+      const text = who
+        ? `Claude may be waiting for approval (prompt from ${who}). Check the screen.`
+        : 'Claude may be waiting for approval. Check the screen.';
+      const msg: ServerMsg = { type: 'alert', kind: 'approval', text, promptBy: who };
+      for (const l of this.lives) if (l.pid && !l.control) l.conn.send(msg);
+    } else if (!waiting) {
+      this.approvalActive = false;
+    }
   }
   /** The wheel goes to the owner if online, else to whoever joined first (viewers never drive). */
   private pickNewDriver(): void {
@@ -233,8 +348,13 @@ null;
   }
   private broadcastState(): void {
     const msg: ServerMsg = {
-      type: 'state', driverId: this.driver?.pid ?? null, driverName: this.driver?.name ?? null,
-      online: this.onlineNames(), cols: this.term.size.cols, rows: this.term.size.rows,
+      type: 'state',
+      driverId: this.driver?.pid ?? null,
+      driverName: this.driver?.name ?? null,
+      online: this.onlineNames(),
+      raised: [...this.raised.values()],
+      cols: this.term.size.cols,
+      rows: this.term.size.rows,
     };
     for (const l of this.lives) if (l.pid && !l.control) l.conn.send(msg);
   }

@@ -22,10 +22,11 @@ const HELP = `colabterm — share one live \`claude\` terminal with your team ov
   colabterm sessions                                          sessions hosted here / joined
   colabterm invite                                            print the join command to share
   colabterm who | code [--new] | kick <name> | role <name> viewer|contributor
+  colabterm timeline | coauthors | catchup | replay
       Owner commands, from another terminal on the host laptop.
   colabterm netcheck [<host-ip>]                              test laptop-to-laptop reachability
-Inside a session:  F2 = drive · F3 = who · F4 = leave · F5 = copy join command (host only) · F1 = help
-  (legacy: Ctrl-] then d / q / w / i)
+Inside a session:  F2 drive · F3 who · F4 leave · F5 invite (host) · F1 help
+  Ctrl-] p = draft queue · r = raise hand · c = catch-up  (legacy: Ctrl-] d/q/w/i)
 The terminal title shows who is driving. Only the driver's keys reach claude.
 `;
 const wsUrl = (addr: string): string => `ws://${addr.includes(':') ? addr : `${addr}:${DEFAULT_PORT}`}/ws`;
@@ -50,6 +51,7 @@ async function host(argv: string[]): Promise<void> {
       port: { type: 'string', default: String(DEFAULT_PORT) },
       name: { type: 'string', default: userInfo().username },
       headless: { type: 'boolean', default: false },
+      'lan-only': { type: 'boolean', default: false },
     },
   });
   const cmd = process.env.COLABTERM_CMD ?? 'claude';
@@ -64,7 +66,14 @@ async function host(argv: string[]): Promise<void> {
   }
   const store = new Store(join(colabtermHome(), 'colabterm.db'));
   const sessionId = store.createSession(process.cwd()).id;
-  const hub = new ShareHub({ store, sessionId, term, ownerName: values.name!, programName: basename(cmd) });
+  const hub = new ShareHub({
+    store,
+    sessionId,
+    term,
+    ownerName: values.name!,
+    programName: basename(cmd),
+    lanOnly: values['lan-only'],
+  });
   const srv = await startServer({ hub, port: Number(values.port) });
   const ownerUrl = `ws://127.0.0.1:${srv.port}/ws`;
   hub.setJoinAddrs(lanIPs().map((ip) => `${ip}:${srv.port}`));
@@ -95,7 +104,8 @@ async function host(argv: string[]): Promise<void> {
   for (const ip of lanIPs().length ? lanIPs() : ['<your-ip>']) console.log(`  colabterm join ${ip}:${srv.port} --code ${hub.joinCode} --name <their name>`);
   const fw = checkFirewall();
   if (fw) console.log(fw);
-  console.log('Inside: F2 = drive · F4 = end session · F3 = who · F5 = copy join command · F1 = help');
+  if (values['lan-only']) console.log('Office-only: only private LAN addresses may join.');
+  console.log('Inside: F2 drive · F4 end · F3 who · Ctrl-] p draft · r raise hand · F1 help');
   if (headless) {
     console.log(`Owner screen from this laptop: colabterm attach ${sessionId}`);
     return; // runs until SIGINT/SIGTERM or the program exits
@@ -209,7 +219,18 @@ switch (cmd) {
   case 'join': await join_(rest); process.exit(0); break;
   case 'attach': await attach(rest); process.exit(0); break;
   case 'sessions': sessions(); break;
-  case 'who': case 'invite': case 'code': case 'kick': case 'role': await control(cmd, rest); process.exit(0); break;
+  case 'who':
+  case 'invite':
+  case 'code':
+  case 'kick':
+  case 'role':
+  case 'timeline':
+  case 'coauthors':
+  case 'catchup':
+  case 'replay':
+    await control(cmd, rest);
+    process.exit(0);
+    break;
   case 'netcheck': await netcheck(rest); break;
   default: console.log(HELP); process.exit(cmd && cmd !== 'help' && cmd !== '--help' ? 1 : 0);
 }

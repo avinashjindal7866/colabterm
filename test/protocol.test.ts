@@ -10,11 +10,13 @@ rows: 40 }))?.type).toBe('hello');
   it('rejects hello without a size', () => {
     expect(parseClientMsg(j({ type: 'hello', protocolVersion: 2, joinCode: '1', name: 'R' }))).toBeNull();
   });
-  it('parses input, resize, take, cmd', () => {
+  it('parses input, resize, take, cmd, queue, raise', () => {
     expect(parseClientMsg(j({ type: 'input', data: 'ls\r' }))?.type).toBe('input');
     expect(parseClientMsg(j({ type: 'resize', cols: 80, rows: 24 }))?.type).toBe('resize');
     expect(parseClientMsg(j({ type: 'take' }))?.type).toBe('take');
     expect(parseClientMsg(j({ type: 'cmd', name: 'kick', args: ['Rahul'] }))?.type).toBe('cmd');
+    expect(parseClientMsg(j({ type: 'queue', text: 'hi\r' }))?.type).toBe('queue');
+    expect(parseClientMsg(j({ type: 'raise', up: true }))?.type).toBe('raise');
   });
   it('rejects absurd sizes and huge input', () => {
     expect(parseClientMsg(j({ type: 'resize', cols: 0, rows: 24 }))).toBeNull();
@@ -39,5 +41,7 @@ cols: 80, rows: 24 }));
     expect(parseServerMsg(j({ type: 'end', reason: 'claude exited' }))?.type).toBe('end');
     expect(parseServerMsg(j({ type: 'output', data: '\x1b[2J' }))?.type).toBe('output');
     expect(parseServerMsg(j({ type: 'invite', text: 'colabterm join 1.2.3.4:4545 --code 123456 --name <your name>' }))?.type).toBe('invite');
+    expect(parseServerMsg(j({ type: 'alert', kind: 'approval', text: 'wait', promptBy: 'Rahul' }))?.type).toBe('alert');
+    expect(parseServerMsg(j({ type: 'state', driverId: null, driverName: null, online: ['A'], raised: ['B'], cols: 80, rows: 24 }))?.type).toBe('state');
   });
 });

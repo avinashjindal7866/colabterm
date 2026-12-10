@@ -25,7 +25,10 @@ const Resize = z.object({ type: z.literal('resize'), cols: Cols, rows: Rows });
 const Take = z.object({ type: z.literal('take') });
 const Cmd = z.object({ type: z.literal('cmd'), name: z.string().min(1).max(20), args: 
 z.array(z.string().max(100)).max(5) });
-export const ClientMsg = z.discriminatedUnion('type', [Hello, Input, Resize, Take, Cmd]);
+/** Private draft: typed while someone else drives; host runs it when the driver goes idle. */
+const Queue = z.object({ type: z.literal('queue'), text: z.string().min(1).max(MAX_INPUT_CHARS) });
+const Raise = z.object({ type: z.literal('raise'), up: z.boolean() });
+export const ClientMsg = z.discriminatedUnion('type', [Hello, Input, Resize, Take, Cmd, Queue, Raise]);
 export type ClientMsg = z.infer<typeof ClientMsg>;
 const Welcome = z.object({
   type: z.literal('welcome'),
@@ -44,6 +47,8 @@ const State = z.object({
   driverId: z.string().nullable(),
   driverName: z.string().nullable(),
   online: z.array(z.string()),
+  /** Names of teammates who pressed raise-hand (want to type). */
+  raised: z.array(z.string()).optional(),
   cols: z.number().int(),
   rows: z.number().int(),
 });
@@ -52,8 +57,16 @@ const ErrorMsg = z.object({ type: z.literal('error'), code: z.string(), message:
 const End = z.object({ type: z.literal('end'), reason: z.string() });
 /** Owner only: the ready-to-paste join command(s), one per LAN address. */
 const Invite = z.object({ type: z.literal('invite'), text: z.string() });
+/** Everyone beeps + title flash: e.g. Claude waiting for approval. */
+const Alert = z.object({
+  type: z.literal('alert'),
+  kind: z.enum(['approval']),
+  text: z.string(),
+  /** Who submitted the prompt that likely triggered the wait, if known. */
+  promptBy: z.string().nullable().optional(),
+});
 export const ServerMsg = z.discriminatedUnion('type', [Welcome, Snapshot, Output, State, Info, ErrorMsg, End, 
-Invite]);
+Invite, Alert]);
 export type ServerMsg = z.infer<typeof ServerMsg>;
 export type StateMsg = z.infer<typeof State>;
 function parse<T>(schema: z.ZodType<T>, raw: string): T | null {
