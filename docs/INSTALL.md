@@ -2,31 +2,33 @@
 
 Pick your platform. **Homebrew** is the recommended install on macOS, Linux, and Windows (via [Homebrew on Windows](https://docs.brew.sh/Homebrew-on-Windows) / WSL).
 
-Requirements for running sessions: **Node.js 22.5+** is bundled via the formula; only the **host** needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) on your `PATH`.
+Requirements for running sessions: **Node.js 22.5+** is included via the formula; only the **host** needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) on your `PATH`.
 
 ## Homebrew (macOS, Linux, Windows)
 
-**One command** (installs from the formula in this repo):
+Official tap: https://github.com/avinashjindal7866/homebrew-colabterm
+
+**One command:**
 
 ```bash
-brew install https://raw.githubusercontent.com/avinashjindal7866/colabterm/main/Formula/colabterm.rb
+brew install avinashjindal7866/colabterm/colabterm
 ```
 
-**Or** tap this repository (use the full GitHub URL — the repo is `colabterm`, not `homebrew-colabterm`):
+**Or** tap once (easier upgrades):
 
 ```bash
-brew tap avinashjindal7866/colabterm https://github.com/avinashjindal7866/colabterm.git
+brew tap avinashjindal7866/colabterm
 brew trust avinashjindal7866/colabterm
 brew install colabterm
 brew upgrade colabterm   # later
 ```
 
-Homebrew may ask you to `brew trust` third-party taps before the first install ([tap trust](https://docs.brew.sh/Tap-Trust)).
+Homebrew may require [tap trust](https://docs.brew.sh/Tap-Trust) before installing third-party formulae.
 
-Upgrade later:
+Alternative (formula from the main repo, no separate tap):
 
 ```bash
-brew upgrade colabterm
+brew install https://raw.githubusercontent.com/avinashjindal7866/colabterm/main/Formula/colabterm.rb
 ```
 
 ### macOS
