@@ -6,17 +6,18 @@ Requirements for running sessions: **Node.js 22.5+** is bundled via the formula;
 
 ## Homebrew (macOS, Linux, Windows)
 
-One command (no tap needed):
+**One command** (installs from the formula in this repo):
 
 ```bash
-brew install avinashjindal7866/colabterm/colabterm
+brew install https://raw.githubusercontent.com/avinashjindal7866/colabterm/main/Formula/colabterm.rb
 ```
 
-Or add the tap once, then install upgrades with `brew upgrade colabterm`:
+**Or** tap this repository (not `homebrew-colabterm` — the project lives in `colabterm`):
 
 ```bash
-brew tap avinashjindal7866/colabterm
+brew tap avinashjindal7866/colabterm https://github.com/avinashjindal7866/colabterm.git
 brew install colabterm
+brew upgrade colabterm   # later
 ```
 
 Upgrade later:

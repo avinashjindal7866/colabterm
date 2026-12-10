@@ -1,8 +1,8 @@
 class Colabterm < Formula
   desc "Open-source shared Claude Code terminal over the office LAN"
   homepage "https://github.com/avinashjindal7866/colabterm"
-  url "https://github.com/avinashjindal7866/colabterm/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "bab8d99c85f9d7abb7489530035f2b41c2fc5296ca436dc5a7ed8822e3a34b11"
+  url "https://github.com/avinashjindal7866/colabterm/archive/refs/tags/v0.1.1.tar.gz"
+  sha256 "c787f19ff47976a34e567c38fdae26a416da790ad5a16db1dca9812565c56f46"
   license "MIT"
   head "https://github.com/avinashjindal7866/colabterm.git", branch: "main"
 
