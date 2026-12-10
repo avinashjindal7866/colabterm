@@ -12,13 +12,16 @@ Requirements for running sessions: **Node.js 22.5+** is bundled via the formula;
 brew install https://raw.githubusercontent.com/avinashjindal7866/colabterm/main/Formula/colabterm.rb
 ```
 
-**Or** tap this repository (not `homebrew-colabterm` — the project lives in `colabterm`):
+**Or** tap this repository (use the full GitHub URL — the repo is `colabterm`, not `homebrew-colabterm`):
 
 ```bash
 brew tap avinashjindal7866/colabterm https://github.com/avinashjindal7866/colabterm.git
+brew trust avinashjindal7866/colabterm
 brew install colabterm
 brew upgrade colabterm   # later
 ```
+
+Homebrew may ask you to `brew trust` third-party taps before the first install ([tap trust](https://docs.brew.sh/Tap-Trust)).
 
 Upgrade later:
 

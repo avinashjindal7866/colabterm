@@ -18,7 +18,13 @@ Share one live **`claude`** (Claude Code) terminal with your team over the offic
 brew install https://raw.githubusercontent.com/avinashjindal7866/colabterm/main/Formula/colabterm.rb
 ```
 
-Or: `brew tap avinashjindal7866/colabterm https://github.com/avinashjindal7866/colabterm.git && brew install colabterm`
+Or tap + trust + install:
+
+```bash
+brew tap avinashjindal7866/colabterm https://github.com/avinashjindal7866/colabterm.git
+brew trust avinashjindal7866/colabterm
+brew install colabterm
+```
 
 Works on **macOS**, **Linux** ([Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux)), and **Windows** via [Homebrew on Windows / WSL](https://docs.brew.sh/Homebrew-on-Windows). Platform details: [**docs/INSTALL.md**](docs/INSTALL.md).
 
