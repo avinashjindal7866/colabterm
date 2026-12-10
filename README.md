@@ -8,22 +8,30 @@ Share one live **`claude`** (Claude Code) terminal with your team over the offic
 |---|---|
 | **Repository** | https://github.com/avinashjindal7866/colabterm |
 | **License** | [MIT](LICENSE) — use commercially or personally, no permission needed |
-| **Requires** | Node.js 22.5+; only the **host** needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed |
+| **Requires** | Node.js 22.5+ (included via Homebrew); only the **host** needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) |
+
+## Install
+
+### Homebrew (macOS, Linux, Windows)
+
+```bash
+brew install avinashjindal7866/colabterm/colabterm
+```
+
+Works on **macOS**, **Linux** ([Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux)), and **Windows** via [Homebrew on Windows / WSL](https://docs.brew.sh/Homebrew-on-Windows). Platform details: [**docs/INSTALL.md**](docs/INSTALL.md).
+
+### From source (any OS with Node 22.5+)
+
+```bash
+git clone https://github.com/avinashjindal7866/colabterm.git
+cd colabterm && npm install && npm link
+```
 
 ## Why colabterm
 
 - Your team already works in the real `claude` CLI — not a custom chat UI.
 - Screen sharing is laggy and only one person can type.
 - colabterm streams the host’s Claude Code session to every teammate’s terminal, with a clear handoff for who is typing.
-
-## Quick start
-
-```bash
-git clone git@github.com:avinashjindal7866/colabterm.git
-cd colabterm
-npm install
-npm link
-```
 
 Only the host machine needs Claude Code logged in.
 
