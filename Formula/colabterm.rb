@@ -2,8 +2,8 @@
 class Colabterm < Formula
   desc "Multiplayer terminal for AI coding agents over the local network"
   homepage "https://github.com/avinashjindal7866/colabterm"
-  url "https://github.com/avinashjindal7866/colabterm/archive/refs/tags/v0.1.2.tar.gz"
-  sha256 "aa4ecaae81212cbdb44aec4db17f8243ea1b27fdcf6b26d329df2387fd1eb8de"
+  url "https://github.com/avinashjindal7866/colabterm/archive/refs/tags/v0.1.3.tar.gz"
+  sha256 "e9c637b38197849c4c6fb85b262c6811f61df9225a95670add65fccc565ec821"
   license "MIT"
   head "https://github.com/avinashjindal7866/colabterm.git", branch: "main"
 
