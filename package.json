@@ -1,6 +1,6 @@
 {
   "name": "colabterm",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Multiplayer terminal for AI coding agents: share one live Claude Code, Codex, Gemini or any CLI session with your team over the same network",
   "license": "MIT",
   "repository": {
