@@ -1,4 +1,4 @@
-/** Heuristic: Claude Code / similar is waiting for a human approval on the host screen. */
+/** Heuristic: an AI agent (Claude Code, Codex, ...) is waiting for a human approval on the host screen. */
 const HINTS = [
   /allow\s+(this|execution|running|the)/i,
   /do you want to (allow|proceed|run)/i,

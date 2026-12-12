@@ -57,7 +57,7 @@ const ErrorMsg = z.object({ type: z.literal('error'), code: z.string(), message:
 const End = z.object({ type: z.literal('end'), reason: z.string() });
 /** Owner only: the ready-to-paste join command(s), one per LAN address. */
 const Invite = z.object({ type: z.literal('invite'), text: z.string() });
-/** Everyone beeps + title flash: e.g. Claude waiting for approval. */
+/** Everyone beeps + title flash: e.g. the agent waiting for approval. */
 const Alert = z.object({
   type: z.literal('alert'),
   kind: z.enum(['approval']),

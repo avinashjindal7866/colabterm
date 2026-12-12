@@ -2,7 +2,7 @@
 
 Pick your platform. **Homebrew** is the recommended install on macOS, Linux, and Windows (via [Homebrew on Windows](https://docs.brew.sh/Homebrew-on-Windows) / WSL).
 
-Requirements for running sessions: **Node.js 22.5+** is included via the formula; only the **host** needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) on your `PATH`.
+Requirements for running sessions: **Node.js 22.5+** is included via the formula; only the **host** needs your AI agent (Claude Code, Codex, Gemini CLI, Aider, ...) on its `PATH`.
 
 ## Homebrew (macOS, Linux, Windows)
 
@@ -54,7 +54,7 @@ Homebrew’s supported path on Windows is **[Homebrew on Windows](https://docs.b
 3. `brew install avinashjindal7866/colabterm/colabterm`
 4. Run `colabterm` from the same WSL terminal. Teammates on macOS/Linux reach the host via the **WSL machine’s LAN IP** (use `colabterm netcheck`).
 
-For sharing a session with the Windows host’s Claude Code install, run the **host** where `claude` is installed (often WSL if that is where Claude Code lives).
+Run the **host** where your agent is installed (often WSL, if that is where it lives).
 
 **Without WSL:** use the [npm / git install](#from-git-npm-all-platforms) below in PowerShell or Git Bash with Node 22.5+.
 

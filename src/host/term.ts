@@ -36,7 +36,7 @@ export function resolveCommand(cmd: string, pathEnv = process.env.PATH ?? ''): s
   }
   throw new Error(`command not found: ${cmd}`);
 }
-/** One program (normally `claude`) running in a PTY, plus a headless terminal that mirrors its screen. */
+/** One program (an AI agent such as `claude`, or any CLI) running in a PTY, plus a headless terminal that mirrors its screen. */
 export class TermSession {
   private proc: pty.IPty;
   private mirror: xterm.Terminal;

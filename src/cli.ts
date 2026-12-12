@@ -14,9 +14,10 @@ import { checkFirewall } from './host/firewall.js';
 import { TerminalClient, type Auth, type Me } from './client/terminal.js';
 import { colabtermHome, loadKnown, saveKnown, type KnownSession } from './client/known.js';
 import { parseServerMsg, PROTOCOL_VERSION } from './shared/protocol.js';
-const HELP = `colabterm — share one live \`claude\` terminal with your team over the same network
-  colabterm host [--port 4545] [--name you] [--headless] [-- <claude options>]
-      Start claude in this folder and let teammates join. Example: colabterm host -- --continue
+const HELP = `colabterm — multiplayer terminal for AI coding agents: share one live session with your team over the same network
+  colabterm host [<agent>] [--port 4545] [--name you] [--headless] [--lan-only] [-- <agent options>]
+      Start an agent in this folder and let teammates join. <agent> is any command on your PATH
+      (claude, codex, gemini, aider, ...); default: claude. Example: colabterm host codex
   colabterm join <host-ip[:port]> --code <6 digits> [--name <your name>]
   colabterm attach <session-id> [--host <new-ip[:port]>]      reconnect to a session you joined
   colabterm sessions                                          sessions hosted here / joined
@@ -27,7 +28,7 @@ const HELP = `colabterm — share one live \`claude\` terminal with your team ov
   colabterm netcheck [<host-ip>]                              test laptop-to-laptop reachability
 Inside a session:  F2 drive · F3 who · F4 leave · F5 invite (host) · F1 help
   Ctrl-] p = draft queue · r = raise hand · c = catch-up  (legacy: Ctrl-] d/q/w/i)
-The terminal title shows who is driving. Only the driver's keys reach claude.
+The terminal title shows who is driving. Only the driver's keys reach the agent.
 `;
 const wsUrl = (addr: string): string => `ws://${addr.includes(':') ? addr : `${addr}:${DEFAULT_PORT}`}/ws`;
 const isLocal = (url: string) => url.startsWith('ws://127.0.0.1:');
@@ -45,8 +46,9 @@ async function attachTerminal(url: string, auth: Auth, sessionId?: string, onWel
 async function host(argv: string[]): Promise<void> {
   const dash = argv.indexOf('--');
   const programArgs = dash >= 0 ? argv.slice(dash + 1) : [];
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args: dash >= 0 ? argv.slice(0, dash) : argv,
+    allowPositionals: true,
     options: {
       port: { type: 'string', default: String(DEFAULT_PORT) },
       name: { type: 'string', default: userInfo().username },
@@ -54,7 +56,8 @@ async function host(argv: string[]): Promise<void> {
       'lan-only': { type: 'boolean', default: false },
     },
   });
-  const cmd = process.env.COLABTERM_CMD ?? 'claude';
+  if (positionals.length > 1) die(`colabterm: host takes one agent command, got: ${positionals.join(' ')}. Put agent options after --`);
+  const cmd = positionals[0] ?? process.env.COLABTERM_CMD ?? 'claude';
   const headless = values.headless || !process.stdout.isTTY;
   const cols = headless ? 120 : process.stdout.columns ?? 120;
   const rows = headless ? 40 : process.stdout.rows ?? 40;
@@ -62,7 +65,7 @@ async function host(argv: string[]): Promise<void> {
   try {
     term = new TermSession({ cmd, args: programArgs, cwd: process.cwd(), cols, rows, env: programEnv(cmd) });
   } catch (e) {
-    die(`colabterm: ${(e as Error).message}. Is Claude Code installed and on your PATH?`);
+    die(`colabterm: ${(e as Error).message}. Is ${cmd} installed and on your PATH?`);
   }
   const store = new Store(join(colabtermHome(), 'colabterm.db'));
   const sessionId = store.createSession(process.cwd()).id;

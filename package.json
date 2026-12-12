@@ -1,7 +1,7 @@
 {
   "name": "colabterm",
   "version": "0.1.2",
-  "description": "Multiplayer Claude Code: share one live terminal session with your team over the same network",
+  "description": "Multiplayer terminal for AI coding agents: share one live Claude Code, Codex, Gemini or any CLI session with your team over the same network",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -39,5 +39,19 @@
     "@types/ws": "^8.18.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "keywords": [
+    "ai-agents",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "aider",
+    "pair-programming",
+    "mob-programming",
+    "terminal",
+    "multiplayer",
+    "collaboration",
+    "cli"
+  ]
 }

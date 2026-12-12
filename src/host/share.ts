@@ -323,8 +323,8 @@ cwd: session.cwd,
       this.approvalActive = true;
       const who = this.lastPromptBy;
       const text = who
-        ? `Claude may be waiting for approval (prompt from ${who}). Check the screen.`
-        : 'Claude may be waiting for approval. Check the screen.';
+        ? `${this.programName} may be waiting for approval (prompt from ${who}). Check the screen.`
+        : `${this.programName} may be waiting for approval. Check the screen.`;
       const msg: ServerMsg = { type: 'alert', kind: 'approval', text, promptBy: who };
       for (const l of this.lives) if (l.pid && !l.control) l.conn.send(msg);
     } else if (!waiting) {

@@ -2,9 +2,9 @@
 
 # colabterm
 
-### Multiplayer Claude Code in your terminal.
+### Multiplayer terminal for AI coding agents.
 
-Share one live `claude` session with everyone on your network.<br>
+Share one live agent session (Claude Code, Codex, Gemini CLI, Aider, or any CLI) with everyone on your network.<br>
 Each person stays in their own terminal. One person drives at a time. **F2** hands off.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -24,17 +24,17 @@ brew install avinashjindal7866/colabterm/colabterm
 
 ## Why colabterm?
 
-Pairing on an AI coding session usually means one person shares their screen and everyone else watches a blurry video feed, or pastes prompts into a chat. colabterm makes Claude Code multiplayer:
+Pairing on an AI coding session usually means one person shares their screen and everyone else watches a blurry video feed, or pastes prompts into a chat. colabterm makes any terminal agent multiplayer:
 
 - **Real terminals, not video.** Every teammate gets an exact copy of the host's terminal in their own window: sharp text, real scrollback, no lag.
-- **The actual Claude Code CLI.** Same tools, permissions, slash commands and habits. No new UI to learn.
+- **Bring your own agent.** Claude Code, Codex CLI, Gemini CLI, Aider, OpenCode, or any other terminal program. You keep the agent's own tools, permissions and commands, with no new UI to learn.
 - **Built for working together.** Driver handoff, a queue for drafted prompts, raised hands, approval alerts and co-author credit are all built in.
 
 It works anywhere your machines can reach each other on the same network: at the office, at home, at a hackathon, in a classroom, or at a coworking space.
 
 ```
               ┌──────────────────────────── host machine ────────────────────────────┐
-              │   claude  ◀──▶  colabterm host  (owns the session, runs all tools)  │
+              │   agent   ◀──▶  colabterm host  (owns the session, runs all tools)  │
               └───────────────────────────────┬─────────────────────────────────────┘
                                               │  same network (Wi-Fi / Ethernet)
                      ┌────────────────────────┼────────────────────────┐
@@ -43,7 +43,21 @@ It works anywhere your machines can reach each other on the same network: at the
                (driving ✍️)             (watching 👀)           (drafting a prompt 📝)
 ```
 
-Only the **host** needs Claude Code installed. Teammates just need colabterm.
+Only the **host** needs the agent installed. Teammates just need colabterm.
+
+---
+
+## Works with your agent
+
+| Agent | Command | Notes |
+|---|---|---|
+| Claude Code | `colabterm host` | Default, with extra tuning (no full-screen mode, so everyone keeps their own scrollback) |
+| Codex CLI | `colabterm host codex` | |
+| Gemini CLI | `colabterm host gemini` | |
+| Aider | `colabterm host aider` | |
+| Anything else | `colabterm host <command>` | Any interactive terminal program works, including shells, REPLs and other agents |
+
+Approval alerts look for common prompts such as *Allow*, *(y/n)* and *Do you want to proceed*, so they work with most agents.
 
 ---
 
@@ -55,7 +69,7 @@ Only the **host** needs Claude Code installed. Teammates just need colabterm.
 |---|---|
 | **Live shared terminal** | Every joiner gets an exact copy of the host's terminal output. The window size follows whoever is driving. |
 | **Driver handoff** | Press **F2** to take over now, or just start typing once the driver has been idle for about 2 seconds. No fighting over the keyboard. |
-| **Status in the title bar** | Shows who's driving, who's online and who raised a hand, without drawing anything over Claude's screen. |
+| **Status in the title bar** | Shows who's driving, who's online and who raised a hand, without drawing anything over the agent's screen. |
 | **Owner controls** | Join codes, kick, viewer or contributor roles, and **F5** on the host copies the invite line to your clipboard. |
 | **Reconnect** | Lost Wi-Fi? `colabterm sessions`, then `colabterm attach`, and you're back. |
 | **netcheck** | One command tells you whether your network lets machines talk to each other. |
@@ -66,7 +80,7 @@ Only the **host** needs Claude Code installed. Teammates just need colabterm.
 |---|---|
 | **Draft queue** · `Ctrl-] p` | Write your next prompt while someone else is typing. It stays private until you press **Enter**, then the host runs queued prompts in order whenever the driver goes idle. |
 | **Raise hand** · `Ctrl-] r` | The driver sees *"Rahul, Priya want to type"* in the title bar. A polite queue with no chat pings. |
-| **Approval alerts** | When Claude waits for **Allow / Yes / permission**, every window beeps and flashes and shows who triggered it, so nobody sits through a silent 5-minute stall. |
+| **Approval alerts** | When the agent waits for **Allow / Yes / permission**, every window beeps and flashes and shows who triggered it, so nobody sits through a silent 5-minute stall. |
 | **Who typed what** | `colabterm timeline` shows every submitted prompt and who sent it. |
 | **Co-author credit** | `colabterm coauthors` prints `Co-authored-by:` git trailers for everyone who contributed, ready to paste into your commit. |
 | **Catch-up** · `Ctrl-] c` | Joined late? You get the recent prompts and a screen excerpt in seconds. |
@@ -85,11 +99,14 @@ brew install avinashjindal7866/colabterm/colabterm
 
 Other options, including building from source, are in [docs/INSTALL.md](docs/INSTALL.md).
 
-**2. Host a session** from your project folder
+**2. Host a session** from your project folder with the agent of your choice
 
 ```bash
 cd my-project
-colabterm host
+colabterm host            # Claude Code (default)
+colabterm host codex      # OpenAI Codex CLI
+colabterm host gemini     # Gemini CLI
+colabterm host aider      # Aider, or any command on your PATH
 ```
 
 colabterm prints a join line such as `colabterm join 192.168.0.108:4545 --code 146882`. Send it to your teammates, then press **Enter** to open your own view.
@@ -128,7 +145,8 @@ If you see ✗, the network or a firewall is blocking traffic between machines. 
 ```bash
 colabterm host --lan-only          # only allow private network addresses
 colabterm host --port 5000         # custom port (default 4545)
-colabterm host -- --continue       # anything after -- is passed to claude
+colabterm host -- --continue       # anything after -- is passed to the agent
+colabterm host aider -- --model sonnet
 colabterm attach <session-id>      # reopen a session you hosted or joined
 ```
 
@@ -140,7 +158,7 @@ colabterm attach <session-id>      # reopen a session you hosted or joined
 
 | Key | Action |
 |-----|--------|
-| *just type* | Reaches Claude only if you're the **driver**. After ~2s of driver idle, you take over automatically. |
+| *just type* | Reaches the agent only if you're the **driver**. After ~2s of driver idle, you take over automatically. |
 | **F2** | Drive now |
 | **F3** | Who's online |
 | **F5** | Copy the join command (host) |
@@ -179,14 +197,14 @@ colabterm is built for **trusted local networks**, such as your team's Wi-Fi, yo
 
 - Traffic is **not encrypted** (no TLS). Never expose the port to the public internet.
 - Joining needs a 6-digit code, which the owner can rotate at any time (`colabterm code --new`).
-- The **driver** has full Claude Code power on the **host**: files, tools and approval prompts. Give contributor access only to people you trust, and make everyone else a viewer.
+- The **driver** has the agent's full power on the **host**: files, tools and approval prompts. Give contributor access only to people you trust, and make everyone else a viewer.
 - All file changes happen on the host machine.
 
 ---
 
 ## How it works
 
-The host runs `claude` inside a pseudo-terminal (`node-pty`) and keeps a headless copy of the screen (`@xterm/headless`). Joiners connect over WebSocket: each one first gets a snapshot of the current screen, then the live output as it happens. Keystrokes from the current driver go straight to Claude; everyone else's keys are held back or queued. Built with TypeScript, Fastify and `ws`.
+The host runs your agent inside a pseudo-terminal (`node-pty`) and keeps a headless copy of the screen (`@xterm/headless`). Joiners connect over WebSocket: each one first gets a snapshot of the current screen, then the live output as it happens. Keystrokes from the current driver go straight to the agent; everyone else's keys are held back or queued. Built with TypeScript, Fastify and `ws`.
 
 ---
 
@@ -198,7 +216,7 @@ cd colabterm && npm install && npm link
 
 npm run typecheck
 npm test
-COLABTERM_CMD=/bin/bash colabterm host   # try it with a plain shell instead of claude
+colabterm host bash                      # try it with a plain shell
 ```
 
 Design notes (from back when it was called "gostty") are in [`docs/superpowers/`](docs/superpowers/).
@@ -211,4 +229,4 @@ Issues, ideas and PRs are very welcome. Open one on [GitHub](https://github.com/
 
 [MIT](LICENSE) © [Avinash Jindal](https://github.com/avinashjindal7866)
 
-<sub>colabterm is an independent open-source project and is not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</sub>
+<sub>colabterm is an independent open-source project, not affiliated with or endorsed by Anthropic, OpenAI, Google or any agent vendor. Product names are trademarks of their owners.</sub>
