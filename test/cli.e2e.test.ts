@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawn, execFile } from 'node:child_process';
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -18,6 +18,18 @@ class FakeTty extends Writable {
   _write(c: Buffer, _e: string, cb: () => void) { this.out += c.toString(); cb(); }
 }
 const fakeStdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode() {} });
+describe('colabterm version', () => {
+  it.each(['--version', '-v'])('prints the package version for %s', async (flag) => {
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const result = await run(process.execPath, [BIN, flag], { cwd: tmpdir() });
+    expect(result.stdout).toBe(`colabterm ${version}\n`);
+  });
+  it('lists the version flags in help', async () => {
+    const result = await run(process.execPath, [BIN, '--help']);
+    expect(result.stdout).toContain('--version, -v');
+  });
+});
+
 describe('colabterm CLI (headless host, cat instead of claude)', () => {
   it('host prints the join line; a teammate drives; who / code / kick work from a second terminal; SIGTERM exits 0', async () => {
     const home = mkdtempSync(join(tmpdir(), 'colabterm-home-'));
