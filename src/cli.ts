@@ -14,7 +14,7 @@ import { checkFirewall } from './host/firewall.js';
 import { TerminalClient, type Auth, type Me } from './client/terminal.js';
 import { colabtermHome, loadKnown, saveKnown, type KnownSession } from './client/known.js';
 import { parseServerMsg, PROTOCOL_VERSION } from './shared/protocol.js';
-const HELP = `colabterm — share one live \`claude\` terminal with your team over the office network
+const HELP = `colabterm — share one live \`claude\` terminal with your team over the same network
   colabterm host [--port 4545] [--name you] [--headless] [-- <claude options>]
       Start claude in this folder and let teammates join. Example: colabterm host -- --continue
   colabterm join <host-ip[:port]> --code <6 digits> [--name <your name>]
@@ -104,7 +104,7 @@ async function host(argv: string[]): Promise<void> {
   for (const ip of lanIPs().length ? lanIPs() : ['<your-ip>']) console.log(`  colabterm join ${ip}:${srv.port} --code ${hub.joinCode} --name <their name>`);
   const fw = checkFirewall();
   if (fw) console.log(fw);
-  if (values['lan-only']) console.log('Office-only: only private LAN addresses may join.');
+  if (values['lan-only']) console.log('LAN-only: only private network addresses may join.');
   console.log('Inside: F2 drive · F4 end · F3 who · Ctrl-] p draft · r raise hand · F1 help');
   if (headless) {
     console.log(`Owner screen from this laptop: colabterm attach ${sessionId}`);
@@ -205,7 +205,7 @@ async function netcheck(argv: string[]): Promise<void> {
     sock.end();
   });
   sock.on('close', () => { if (!ok) { console.error(`✗ ${h}:${p} accepted then dropped the connection. On the host, the macOS firewall may block node. See README.`); process.exit(1); } });
-  sock.on('timeout', () => { console.error(`✗ no answer from ${h}:${p} in 5s. The office Wi-Fi may block laptop-to-laptop traffic, or the host firewall is blocking node. Ask IT; do not bypass it.`); process.exit(1); });
+  sock.on('timeout', () => { console.error(`✗ no answer from ${h}:${p} in 5s. The network may block device-to-device traffic (common on guest Wi-Fi), or the host firewall is blocking node. On a managed network, ask your admin; do not bypass it.`); process.exit(1); });
   sock.on('error', (e) => {
     if (ok) return;
     const hint = (e as NodeJS.ErrnoException).code === 'ECONNRESET' ? ' The host accepted then reset it: its macOS firewall probably blocks node. See README.' : '';

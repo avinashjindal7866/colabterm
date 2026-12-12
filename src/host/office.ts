@@ -1,4 +1,4 @@
-/** RFC1918 + link-local — typical office Wi‑Fi/Ethernet. */
+/** RFC1918 + link-local — typical home/office Wi‑Fi and Ethernet. */
 export function isPrivateLanIp(ip: string): boolean {
   if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return true;
   const v4 = ip.startsWith('::ffff:') ? ip.slice(7) : ip;

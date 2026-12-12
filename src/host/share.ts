@@ -81,7 +81,7 @@ export class ShareHub {
   setJoinAddrs(addrs: string[]): void { this.joinAddrs = addrs; }
   connect(conn: Conn): ConnHandlers {
     if (!allowClientIp(conn.ip, this.lanOnly)) {
-      conn.send({ type: 'error', code: 'forbidden', message: 'Office-only mode: this address is not on the LAN.' });
+      conn.send({ type: 'error', code: 'forbidden', message: 'LAN-only mode: this address is not on a private network.' });
       conn.close();
       return { onMessage: () => {}, onClose: () => {} };
     }

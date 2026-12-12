@@ -1,7 +1,7 @@
 {
   "name": "colabterm",
   "version": "0.1.2",
-  "description": "Open-source multiplayer Claude Code sessions over the office LAN",
+  "description": "Multiplayer Claude Code: share one live terminal session with your team over the same network",
   "license": "MIT",
   "repository": {
     "type": "git",

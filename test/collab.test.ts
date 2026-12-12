@@ -26,7 +26,7 @@ describe('approval heuristic', () => {
   });
 });
 
-describe('office LAN lock', () => {
+describe('LAN-only lock', () => {
   it('allows private IPs when lan-only', () => {
     expect(allowClientIp('192.168.1.5', true)).toBe(true);
     expect(allowClientIp('8.8.8.8', true)).toBe(false);
