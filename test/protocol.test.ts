@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClientMsg, parseServerMsg, PROTOCOL_VERSION } from '../src/shared/protocol.js';
 const j = (x: unknown) => JSON.stringify(x);
 describe('protocol v2', () => {
-  it('is version 2', () => expect(PROTOCOL_VERSION).toBe(2));
+  it('is version 3', () => expect(PROTOCOL_VERSION).toBe(3));
   it('parses hello with terminal size', () => {
     expect(parseClientMsg(j({ type: 'hello', protocolVersion: 2, joinCode: '123456', name: 'Rahul', cols: 120, 
 rows: 40 }))?.type).toBe('hello');

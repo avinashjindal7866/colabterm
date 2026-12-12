@@ -38,7 +38,7 @@ takeoverIdleMs: 300 });
 });
 afterEach(async () => { await hub.shutdown('test over'); term.kill(); });
 function connect(ip?: string) { const c = new FakeConn(ip); c.handlers = hub.connect(c); return c; }
-const hello = (x: Partial<Extract<ClientMsg, { type: 'hello' }>>) => ({ type: 'hello', protocolVersion: 2, cols:
+const hello = (x: Partial<Extract<ClientMsg, { type: 'hello' }>>) => ({ type: 'hello', protocolVersion: 3, cols:
 80, rows: 24, ...x }) as ClientMsg;
 const owner = (size = { cols: 80, rows: 24 }) => { const c = connect('127.0.0.1'); c.in(hello({ token: 
 hub.ownerToken, ...size })); return c; };
@@ -247,5 +247,25 @@ programName: 'claude' });
     expect(got).not.toContain('^Z');
     expect(c.infos()).toMatch(/Ctrl-Z is off/);
     await h2.shutdown('done'); t2.kill();
+  });
+  it('any teammate gets catch-up, timeline and co-authors as panels; replay stays owner-only', async () => {
+    owner();
+    const r = join_('Rahul');
+    await until(() => r.msgs.some((m) => m.type === 'snapshot'));
+    const panels = () => r.msgs.filter((m): m is Extract<ServerMsg, { type: 'panel' }> => m.type === 'panel');
+    for (const name of ['catchup', 'timeline', 'coauthors']) r.in({ type: 'cmd', name, args: [] });
+    expect(panels().map((m) => m.kind)).toEqual(['catchup', 'timeline', 'coauthors']);
+    expect(panels()[0].text).toMatch(/Avinash is driving · online: Avinash, Rahul/);
+    r.in({ type: 'cmd', name: 'replay', args: [] });
+    expect(r.errors()).toEqual(['forbidden']);
+  });
+  it('refresh sends that client a fresh snapshot of the screen as it is now', async () => {
+    const o = owner();
+    await until(() => o.msgs.some((m) => m.type === 'snapshot'));
+    type(o, 'after-panel\r');
+    await until(() => o.screen().includes('after-panel'));
+    const n = o.msgs.length;
+    o.in({ type: 'refresh' });
+    await until(() => o.msgs.slice(n).some((m) => m.type === 'snapshot' && m.data.includes('after-panel')));
   });
 });

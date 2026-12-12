@@ -26,8 +26,8 @@ const HELP = `colabterm — multiplayer terminal for AI coding agents: share one
   colabterm timeline | coauthors | catchup | replay
       Owner commands, from another terminal on the host laptop.
   colabterm netcheck [<host-ip>]                              test laptop-to-laptop reachability
-Inside a session:  F2 drive · F3 who · F4 leave · F5 invite (host) · F1 help
-  Ctrl-] p = draft queue · r = raise hand · c = catch-up  (legacy: Ctrl-] d/q/w/i)
+Inside a session:  F1 help · F2 drive · F3 who · F4 leave · F5 invite (host)
+  F6 draft a prompt · F7 raise hand · F8 session panel (catch-up, timeline, co-authors, replay)
 The terminal title shows who is driving. Only the driver's keys reach the agent.
 `;
 const wsUrl = (addr: string): string => `ws://${addr.includes(':') ? addr : `${addr}:${DEFAULT_PORT}`}/ws`;
@@ -108,7 +108,7 @@ async function host(argv: string[]): Promise<void> {
   const fw = checkFirewall();
   if (fw) console.log(fw);
   if (values['lan-only']) console.log('LAN-only: only private network addresses may join.');
-  console.log('Inside: F2 drive · F4 end · F3 who · Ctrl-] p draft · r raise hand · F1 help');
+  console.log('Inside: F1 help · F2 drive · F4 end · F6 draft · F7 raise hand · F8 session panel');
   if (headless) {
     console.log(`Owner screen from this laptop: colabterm attach ${sessionId}`);
     return; // runs until SIGINT/SIGTERM or the program exits

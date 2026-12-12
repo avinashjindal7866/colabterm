@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KeyRouter, F2_DRIVE, F4_LEAVE, titleFor } from '../src/client/keys.js';
+import { KeyRouter, F2_DRIVE, F4_LEAVE, F6_DRAFT, F7_RAISE, F8_PANEL, titleFor } from '../src/client/keys.js';
 
 describe('KeyRouter', () => {
   it('the driver’s keys pass through untouched', () => {
@@ -26,37 +26,32 @@ describe('KeyRouter', () => {
     expect(k.feed('\x1b[15~', false).actions).toEqual(['invite']);
     expect(k.feed('\x1bOP', true).actions).toEqual(['help']);
   });
-  it('legacy Ctrl-] then d / q / w still work', () => {
+  it('F6 / F7 / F8 open draft, raise hand and the session panel', () => {
     const k = new KeyRouter();
-    expect(k.feed('\x1dd', false).actions).toEqual(['take']);
-    expect(k.feed('\x1dq', true).actions).toEqual(['leave']);
-    expect(k.feed('\x1dw', true)).toEqual({ send: '', actions: ['who'], bell: false });
-    expect(k.feed('\x1di', false).actions).toEqual(['invite']);
-    expect(k.feed('\x1dp', false).actions).toEqual(['draft']);
-    expect(k.feed('\x1dr', false).actions).toEqual(['raise']);
-    expect(k.feed('\x1dc', false).actions).toEqual(['catchup']);
+    expect(k.feed(F6_DRAFT, false)).toEqual({ send: '', actions: ['draft'], bell: false });
+    expect(k.feed(F7_RAISE, true).actions).toEqual(['raise']);
+    expect(k.feed(F8_PANEL, false).actions).toEqual(['panel']);
   });
-  it('the prefix can arrive in its own chunk', () => {
+  it('understands kitty-keyboard F-keys (iTerm2, Ghostty, kitty, WezTerm)', () => {
     const k = new KeyRouter();
-    expect(k.feed('\x1d', true)).toEqual({ send: '', actions: [], bell: false });
-    expect(k.feed('d', true).actions).toEqual(['take']);
-    expect(k.feed('d', true)).toEqual({ send: 'd', actions: [], bell: false });
+    expect(k.feed('\x1b[P', true).actions).toEqual(['help']);
+    expect(k.feed('\x1b[Q', false).actions).toEqual(['take']);
+    expect(k.feed('\x1b[S', true).actions).toEqual(['leave']);
   });
-  it('text around the prefix still goes through for the driver', () => {
+  it('finds F-keys anywhere in a chunk, keeping the driver’s text around them', () => {
     const k = new KeyRouter();
-    expect(k.feed('ab\x1dwcd', true)).toEqual({ send: 'abcd', actions: ['who'], bell: false });
+    expect(k.feed(`ab${F6_DRAFT}cd`, true)).toEqual({ send: 'abcd', actions: ['draft'], bell: false });
   });
-  it('Ctrl-] Ctrl-] sends a literal Ctrl-]; an unknown letter shows help', () => {
+  it('Ctrl-] is no longer a colabterm key: it reaches the program', () => {
     const k = new KeyRouter();
-    expect(k.feed('\x1d\x1d', true).send).toBe('\x1d');
-    expect(k.feed('\x1dx', true).actions).toEqual(['help']);
+    expect(k.feed('\x1dp', true)).toEqual({ send: '\x1dp', actions: [], bell: false });
   });
 });
 describe('titleFor', () => {
   const base = { driverId: 'r', driverName: 'Rahul', online: ['Avinash', 'Rahul'], cols: 100, rows: 30 };
   it('names the driver and the head count', () => {
     expect(titleFor(base, 'a', { cols: 120, rows: 40 }, 's1')).toBe(
-      'colabterm s1 · watching Rahul · 2 online · F2 to drive · Ctrl-] p draft',
+      'colabterm s1 · watching Rahul · 2 online · F2 drive · F6 draft · F7 raise hand',
     );
   });
   it('says when I am driving', () => {

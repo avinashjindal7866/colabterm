@@ -1,94 +1,66 @@
 import type { StateMsg } from '../shared/protocol.js';
 
-/** Legacy telnet escape (still recognized). */
-export const PREFIX = '\x1d';
+export type Action = 'take' | 'leave' | 'who' | 'invite' | 'help' | 'draft' | 'raise' | 'panel';
 
-export type Action = 'take' | 'leave' | 'who' | 'invite' | 'help' | 'draft' | 'raise' | 'catchup';
+/**
+ * Function-key encodings: xterm/Terminal.app (SS3 and CSI ~), plus the CSI forms terminals send once a
+ * program turns on the kitty keyboard protocol (iTerm2, Ghostty, kitty, WezTerm), e.g. F1 = CSI P.
+ */
+const FN_SEQUENCES: [string, Action][] = (
+  [
+    ['\x1bOP', 'help'], ['\x1b[11~', 'help'], ['\x1b[P', 'help'], ['\x1b[1P', 'help'],
+    ['\x1bOQ', 'take'], ['\x1b[12~', 'take'], ['\x1b[Q', 'take'], ['\x1b[1Q', 'take'],
+    ['\x1bOR', 'who'], ['\x1b[13~', 'who'],
+    ['\x1bOS', 'leave'], ['\x1b[14~', 'leave'], ['\x1b[S', 'leave'], ['\x1b[1S', 'leave'],
+    ['\x1b[15~', 'invite'],
+    ['\x1b[17~', 'draft'],
+    ['\x1b[18~', 'raise'],
+    ['\x1b[19~', 'panel'],
+  ] as [string, Action][]
+).sort((a, b) => b[0].length - a[0].length);
 
-const LETTERS: Record<string, Action> = {
-  d: 'take',
-  q: 'leave',
-  w: 'who',
-  i: 'invite',
-  p: 'draft',
-  r: 'raise',
-  c: 'catchup',
-};
-
-/** Common terminal encodings for function keys (xterm / iTerm / Windows Terminal). */
-const FN_SEQUENCES: [string, Action][] = [
-  ['\x1b[11~', 'help'],
-  ['\x1bOP', 'help'],
-  ['\x1b[12~', 'take'],
-  ['\x1bOQ', 'take'],
-  ['\x1b[13~', 'who'],
-  ['\x1bOR', 'who'],
-  ['\x1b[14~', 'leave'],
-  ['\x1bOS', 'leave'],
-  ['\x1b[15~', 'invite'],
-  ['\x1b[17~', 'invite'],
-].sort((a, b) => b[0].length - a[0].length) as [string, Action][];
-
-/** Exported for tests (F2 = drive in xterm SS3 mode). */
+/** Exported for tests (xterm SS3 / CSI encodings). */
 export const F2_DRIVE = '\x1bOQ';
 export const F4_LEAVE = '\x1bOS';
 export const F5_INVITE = '\x1b[15~';
+export const F6_DRAFT = '\x1b[17~';
+export const F7_RAISE = '\x1b[18~';
+export const F8_PANEL = '\x1b[19~';
 
-export const HELP =
-  'colabterm: F2 drive · F3 who · F4 leave · F5 invite (host) · F1 help · Ctrl-] p draft queue · r raise hand · c catch-up';
+/** Short form for places with one line (the title bar); F1 shows the full help panel. */
+export const HELP = 'colabterm: F1 help · F2 drive · F3 who · F4 leave · F5 invite · F6 draft · F7 raise hand · F8 session';
 
-function consumeFunctionKeys(chunk: string): { rest: string; actions: Action[] } {
-  const actions: Action[] = [];
-  let i = 0;
-  while (i < chunk.length) {
-    let matched: Action | null = null;
-    let len = 0;
-    for (const [seq, act] of FN_SEQUENCES) {
-      if (chunk.startsWith(seq, i)) {
-        matched = act;
-        len = seq.length;
-        break;
-      }
-    }
-    if (!matched) break;
-    actions.push(matched);
-    i += len;
-  }
-  return { rest: chunk.slice(i), actions };
+function matchFn(chunk: string, i: number): [Action, number] | null {
+  for (const [seq, act] of FN_SEQUENCES) if (chunk.startsWith(seq, i)) return [act, seq.length];
+  return null;
 }
 
-/** Splits raw stdin into keys for the program and colabterm actions. Watchers' terminal reports are dropped;
- * their typing goes up and the host decides. */
+/** Splits raw stdin into keys for the program and colabterm actions (F-keys). Watchers' terminal reports
+ * are dropped; their typing goes up and the host decides. */
 export class KeyRouter {
-  private armed = false;
   /** Inside an escape sequence a watcher's terminal sent (mouse, focus, arrow key): skip it silently. */
   private esc: 'none' | 'start' | 'csi' | 'ss3' | number = 'none';
   private csiLen = 0;
 
   feed(chunk: string, isDriver: boolean): { send: string; actions: Action[]; bell: boolean } {
-    const fn = consumeFunctionKeys(chunk);
     let send = '';
-    let dropped = false;
-    const actions: Action[] = [...fn.actions];
-    for (const ch of fn.rest) {
-      if (!isDriver && this.skipEscape(ch)) continue;
-      if (this.armed) {
-        this.armed = false;
-        if (ch === PREFIX) {
-          send += PREFIX;
+    const actions: Action[] = [];
+    let i = 0;
+    while (i < chunk.length) {
+      if (this.esc === 'none') {
+        const fn = matchFn(chunk, i);
+        if (fn) {
+          actions.push(fn[0]);
+          i += fn[1];
           continue;
         }
-        actions.push(LETTERS[ch.toLowerCase()] ?? 'help');
-        continue;
       }
-      if (ch === PREFIX) {
-        this.armed = true;
-        continue;
-      }
+      const ch = chunk[i++];
+      if (!isDriver && this.skipEscape(ch)) continue;
       if (!isDriver && ch === '\x1b') this.esc = 'start';
       else send += ch;
     }
-    return { send, actions, bell: dropped };
+    return { send, actions, bell: false };
   }
 
   /** True when ch belongs to a terminal report or special key; those are not "typing", so no bell. */
@@ -134,7 +106,7 @@ export function titleFor(
   const raised = s.raised ?? [];
   if (raised.length && s.driverId === myId) parts.push(`${raised.join(', ')} want to type`);
   else if (raised.length && s.driverId !== myId) parts.push(`raised: ${raised.join(', ')}`);
-  if (s.driverId !== myId) parts.push('F2 to drive · Ctrl-] p draft');
+  if (s.driverId !== myId) parts.push('F2 drive · F6 draft · F7 raise hand');
   if (s.driverId !== myId && (mySize.cols < s.cols || mySize.rows < s.rows))
     parts.push(`enlarge window to ${s.cols}x${s.rows}`);
   return parts.join(' · ');

@@ -80,7 +80,7 @@ afterEach(async () => {
 });
 
 const hello = (x: Partial<Extract<ClientMsg, { type: 'hello' }>>) =>
-  ({ type: 'hello', protocolVersion: 2, cols: 80, rows: 24, ...x }) as ClientMsg;
+  ({ type: 'hello', protocolVersion: 3, cols: 80, rows: 24, ...x }) as ClientMsg;
 
 describe('ShareHub collaboration', () => {
   it('queues a draft and runs it after the driver goes idle', async () => {

@@ -5,7 +5,9 @@ import { allowClientIp } from './office.js';
 import { ReplayBuffer } from './replay.js';
 import type { ParticipantRow, Store } from './store.js';
 import type { TermSession } from './term.js';
-import { PROTOCOL_VERSION, type ClientMsg, type Role, type ServerMsg } from '../shared/protocol.js';
+import { PROTOCOL_VERSION, type ClientMsg, type PanelKind, type Role, type ServerMsg } from '../shared/protocol.js';
+/** Commands any teammate may run (from the F8 panel); the rest are owner-only. Replay stays owner-only. */
+const EVERYONE_CMDS = new Set(['who', 'catchup', 'timeline', 'coauthors']);
 export interface Conn { send(msg: ServerMsg): void; close(): void; ip: string }
 export interface ConnHandlers { onMessage(m: ClientMsg): void; onClose(): void }
 interface Live {
@@ -157,6 +159,9 @@ export class ShareHub {
         else this.raised.delete(live.pid!);
         this.broadcastState();
         return;
+      case 'refresh':
+        if (live.control) return;
+        return this.sendSnapshot(live);
       case 'cmd':
         return this.onCmd(live, me, m.name, m.args);
     }
@@ -195,8 +200,17 @@ cwd: session.cwd,
     live.rows = m.rows;
     live.control = !!m.control;
     if (live.control) return;
-    // Snapshot of everything received so far, then whatever arrived meanwhile, then live.
-    // snapshotAsync queues its marker now, so output after this point is in `pending`, not in the snapshot.
+    this.sendSnapshot(live);
+    // The first person to arrive drives; everyone after watches until they take over (F2).
+    if (!this.driver && me.role !== 'viewer') this.setDriver(live);
+    else this.broadcastState();
+  }
+  /**
+   * Snapshot of everything received so far, then whatever arrived meanwhile, then live.
+   * snapshotAsync queues its marker now, so output after this point is in `pending`, not in the snapshot.
+   */
+  private sendSnapshot(live: Live): void {
+    live.ready = false;
     void this.term.snapshotAsync().then((data) => {
       if (!this.lives.has(live)) return;
       live.conn.send({ type: 'snapshot', data });
@@ -204,14 +218,13 @@ cwd: session.cwd,
       live.pending = [];
       live.ready = true;
     });
-    // The first person to arrive drives; everyone after watches until they take over (F2).
-    if (!this.driver && me.role !== 'viewer') this.setDriver(live);
-    else this.broadcastState();
   }
   private onCmd(live: Live, me: ParticipantRow, name: string, args: string[]): void {
     const info = (text: string) => live.conn.send({ type: 'info', text });
+    // Owner CLI commands (control connections) print text; a teammate's F8 panel shows it full-screen.
+    const panel = (kind: PanelKind, text: string) => (live.control ? info(text) : live.conn.send({ type: 'panel', kind, text }));
     const isOwner = me.role === 'owner';
-    if (name !== 'who' && !isOwner) return this.fail(live, 'forbidden', `${name} is for the owner.`, false);
+    if (!EVERYONE_CMDS.has(name) && !isOwner) return this.fail(live, 'forbidden', `${name} is for the owner.`, false);
     switch (name) {
       case 'who': {
         const names = this.onlineNames().map((n) => (this.driver?.name === n ? `${n} (driving)` : n));
@@ -244,19 +257,20 @@ cwd: session.cwd,
         return info(`${target.name} is now ${role}.`);
       }
       case 'timeline':
-        return info(this.attribution.formatTimeline(25));
+        return panel('timeline', this.attribution.formatTimeline(25));
       case 'coauthors':
-        return info(this.attribution.coAuthorTrailers());
+        return panel('coauthors', this.attribution.coAuthorTrailers());
       case 'catchup': {
+        const driving = this.driver ? `${this.driver.name} is driving` : 'Nobody is driving';
+        const head = `${driving} · online: ${this.onlineNames().join(', ') || 'nobody'}`;
         const recent = this.attribution.formatTimeline(8);
         const screen = this.replay.excerpt(2500).trim();
         const tail = screen ? `\n\n--- recent screen ---\n${screen.slice(-2000)}` : '';
-        return info(`${recent}${tail}`);
+        return panel('catchup', `${head}\n\nRecent prompts:\n${recent}${tail}`);
       }
       case 'replay': {
-        if (!isOwner) return this.fail(live, 'forbidden', 'Replay is for the owner.', false);
         const ex = this.replay.excerpt(8000);
-        return info(ex ? `Last ~10 min (truncated):\n${ex.slice(-7500)}` : 'Replay buffer is empty.');
+        return panel('replay', ex ? `Last ~10 min (truncated):\n${ex.slice(-7500)}` : 'Replay buffer is empty.');
       }
       default:
         return info(`Unknown command ${name}. Try: who, invite, code [new], kick, role, timeline, coauthors, catchup, replay`);

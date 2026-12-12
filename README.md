@@ -78,13 +78,14 @@ Approval alerts look for common prompts such as *Allow*, *(y/n)* and *Do you wan
 
 | | |
 |---|---|
-| **Draft queue** · `Ctrl-] p` | Write your next prompt while someone else is typing. It stays private until you press **Enter**, then the host runs queued prompts in order whenever the driver goes idle. |
-| **Raise hand** · `Ctrl-] r` | The driver sees *"Rahul, Priya want to type"* in the title bar. A polite queue with no chat pings. |
+| **Draft queue** · `F6` | Write your next prompt while someone else is typing, on a private draft screen with a real cursor. Press **Enter** to queue it: it runs as soon as the driver pauses, and the shared screen comes right back. |
+| **Raise hand** · `F7` | The driver and host get a beep, a title-bar message and a desktop notification: *"✋ Priya raised a hand and wants to type"*. Press F7 again to lower it. |
 | **Approval alerts** | When the agent waits for **Allow / Yes / permission**, every window beeps and flashes and shows who triggered it, so nobody sits through a silent 5-minute stall. |
-| **Who typed what** | `colabterm timeline` shows every submitted prompt and who sent it. |
-| **Co-author credit** | `colabterm coauthors` prints `Co-authored-by:` git trailers for everyone who contributed, ready to paste into your commit. |
-| **Catch-up** · `Ctrl-] c` | Joined late? You get the recent prompts and a screen excerpt in seconds. |
-| **Replay** | `colabterm replay` prints the last ~10 minutes of scrollback from the host. |
+| **Session panel** · `F8` | One screen with tabs, available to everyone in the session: |
+| ↳ Catch-up | Joined late? Who's driving, the recent prompts and the latest screen output. |
+| ↳ Timeline | Every submitted prompt and who sent it. |
+| ↳ Co-authors | `Co-authored-by:` git trailers for everyone who contributed. Press **c** to copy them. |
+| ↳ Replay | The last ~10 minutes of output (host only). |
 | **Private-network lock** | `colabterm host --lan-only` turns away anyone not on a private network address. |
 
 ---
@@ -159,22 +160,22 @@ colabterm attach <session-id>      # reopen a session you hosted or joined
 | Key | Action |
 |-----|--------|
 | *just type* | Reaches the agent only if you're the **driver**. After ~2s of driver idle, you take over automatically. |
+| **F1** | Help |
 | **F2** | Drive now |
 | **F3** | Who's online |
-| **F5** | Copy the join command (host) |
 | **F4** | Leave (the host leaving ends the session) |
-| **F1** | Shortcut help |
-| **Ctrl-] p** | Draft queue |
-| **Ctrl-] r** | Raise hand |
-| **Ctrl-] c** | Catch-up |
+| **F5** | Copy the join command (host) |
+| **F6** | Draft a prompt: it runs when the driver pauses |
+| **F7** | Raise / lower your hand |
+| **F8** | Session panel: catch-up, timeline, co-authors, replay |
 
-> On laptops where F-keys need **Fn**, use **Fn+F2** and so on. The older `Ctrl-]` shortcuts (`d` `w` `q` `i`) still work.
+> **Mac laptops:** the top row controls brightness and media by default, so hold **Fn** (Fn+F6) or turn on *System Settings → Keyboard → Keyboard Shortcuts → Function Keys → "Use F1, F2, etc. keys as standard function keys"*.
 
 ---
 
 ## Owner commands
 
-Run these in a second terminal on the host:
+Everything in the F8 panel is also available as a command. Run these in a second terminal on the host:
 
 ```bash
 colabterm invite                  # print the join command

@@ -39,9 +39,9 @@ programName: 'cat' });
   return { hub, srv, stop, store };
 }
 function client(url: string, auth: ConstructorParameters<typeof TerminalClient>[0]['auth'], size = { cols: 80, 
-rows: 24 }) {
+rows: 24 }, notify?: (title: string, body: string) => void) {
   const stdin = fakeStdin(); const stdout = new FakeTty(size.cols, size.rows);
-  const c = new TerminalClient({ url, auth, stdin, stdout, minBackoffMs: 50 });
+  const c = new TerminalClient({ url, auth, stdin, stdout, minBackoffMs: 50, notify: notify ?? (() => {}), copy: () => true });
   const done = c.run();
   cleanup.push(() => c.stop());
   return { c, stdin, stdout, done };
@@ -126,5 +126,53 @@ stdout, copy: (t) => { copied = t; return true; } });
     const { srv } = await host();
     const b = client(`ws://127.0.0.1:${srv.port}/ws`, { joinCode: '000000', name: 'X' });
     expect(await b.done).toMatch(/Wrong join code/);
+  });
+  it('F6 opens a draft screen; Enter queues the prompt, closes it and redraws the shared screen', async () => {
+    const { hub, srv } = await host();
+    const url = `ws://127.0.0.1:${srv.port}/ws`;
+    const a = client(url, { token: hub.ownerToken });
+    await until(() => a.stdout.titles().some((t) => t.includes('you are driving')));
+    const b = client(url, { joinCode: hub.joinCode, name: 'Rahul' });
+    await until(() => b.stdout.titles().some((t) => t.includes('watching Avinash')));
+    b.stdin.write('\x1b[17~');
+    await until(() => b.stdout.out.includes('Draft prompt') && b.stdout.out.includes('Avinash is driving'));
+    expect(b.stdout.out).toContain('\x1b[?1049h');
+    b.stdin.write('queued-from-rahul');
+    await until(() => b.stdout.out.includes('queued-from-rahul'));
+    const clears = (b.stdout.out.match(/\x1b\[3J/g) ?? []).length;
+    b.stdin.write('\r');
+    await until(() => a.stdout.out.includes('queued-from-rahul'));
+    await until(() => (b.stdout.out.match(/\x1b\[3J/g) ?? []).length > clears); // fresh snapshot after closing
+    expect(b.stdout.out).toContain('\x1b[?1049l');
+  });
+  it('F7 raises a hand: the driver gets a bell, a title message and a desktop notification', async () => {
+    const { hub, srv } = await host();
+    const url = `ws://127.0.0.1:${srv.port}/ws`;
+    const notes: string[] = [];
+    const a = client(url, { token: hub.ownerToken }, undefined, (_t, body) => notes.push(body));
+    await until(() => a.stdout.titles().some((t) => t.includes('you are driving')));
+    const b = client(url, { joinCode: hub.joinCode, name: 'Rahul' });
+    await until(() => b.stdout.titles().some((t) => t.includes('watching Avinash')));
+    b.stdin.write('\x1b[18~');
+    await until(() => notes.length === 1);
+    expect(notes[0]).toMatch(/Rahul raised a hand/);
+    expect(a.stdout.titles().some((t) => t.includes('✋ Rahul raised a hand'))).toBe(true);
+    expect(b.stdout.titles().some((t) => t.includes('hand raised — Avinash was notified'))).toBe(true);
+  });
+  it('F8 opens the session panel on catch-up; Tab moves to the timeline; Esc closes it', async () => {
+    const { hub, srv } = await host();
+    const url = `ws://127.0.0.1:${srv.port}/ws`;
+    const a = client(url, { token: hub.ownerToken });
+    await until(() => a.stdout.titles().some((t) => t.includes('you are driving')));
+    a.stdin.write('hello-team\r');
+    const b = client(url, { joinCode: hub.joinCode, name: 'Rahul' });
+    await until(() => b.stdout.titles().some((t) => t.includes('watching Avinash')));
+    b.stdin.write('\x1b[19~');
+    await until(() => b.stdout.out.includes('Recent prompts'));
+    expect(b.stdout.out).not.toContain('Replay'); // owner-only tab
+    b.stdin.write('\t');
+    await until(() => /Avinash: "hello-team"/.test(b.stdout.out));
+    b.stdin.write('\x1b');
+    await until(() => b.stdout.out.includes('\x1b[?1049l'));
   });
 });

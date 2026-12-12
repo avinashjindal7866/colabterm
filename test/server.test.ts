@@ -34,17 +34,17 @@ ws.send(JSON.stringify(m)) };
 const screen = (msgs: ServerMsg[]) => msgs.map((m) => (m.type === 'output' || m.type === 'snapshot' ? m.data : 
 '')).join('');
 describe('server', () => {
-  it('serves /health with protocol 2', async () => {
+  it('serves /health with protocol 3', async () => {
     const { srv } = await setup();
     expect(await (await fetch(`http://127.0.0.1:${srv.port}/health`)).json()).toEqual({ ok: true, 
-protocolVersion: 2 });
+protocolVersion: 3 });
   });
   it('driver types over a real socket; the watcher sees it', async () => {
     const { hub, srv } = await setup();
     const a = client(srv.port); const b = client(srv.port);
     await a.open; await b.open;
-    a.send({ type: 'hello', protocolVersion: 2, token: hub.ownerToken, cols: 80, rows: 24 });
-    b.send({ type: 'hello', protocolVersion: 2, joinCode: hub.joinCode, name: 'Rahul', cols: 80, rows: 24 });
+    a.send({ type: 'hello', protocolVersion: 3, token: hub.ownerToken, cols: 80, rows: 24 });
+    b.send({ type: 'hello', protocolVersion: 3, joinCode: hub.joinCode, name: 'Rahul', cols: 80, rows: 24 });
     await until(() => b.msgs.some((m) => m.type === 'snapshot'));
     a.send({ type: 'input', data: 'over-the-wire\r' });
     await until(() => screen(b.msgs).includes('over-the-wire'));

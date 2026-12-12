@@ -1,5 +1,5 @@
 import { z } from 'zod';
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 /** Biggest keystroke/paste chunk a client may send in one message. */
 export const MAX_INPUT_CHARS = 64 * 1024;
 export const Role = z.enum(['owner', 'contributor', 'viewer']);
@@ -28,7 +28,9 @@ z.array(z.string().max(100)).max(5) });
 /** Private draft: typed while someone else drives; host runs it when the driver goes idle. */
 const Queue = z.object({ type: z.literal('queue'), text: z.string().min(1).max(MAX_INPUT_CHARS) });
 const Raise = z.object({ type: z.literal('raise'), up: z.boolean() });
-export const ClientMsg = z.discriminatedUnion('type', [Hello, Input, Resize, Take, Cmd, Queue, Raise]);
+/** Send me a fresh snapshot: the client drew a panel over the screen and wants it back. */
+const Refresh = z.object({ type: z.literal('refresh') });
+export const ClientMsg = z.discriminatedUnion('type', [Hello, Input, Resize, Take, Cmd, Queue, Raise, Refresh]);
 export type ClientMsg = z.infer<typeof ClientMsg>;
 const Welcome = z.object({
   type: z.literal('welcome'),
@@ -65,8 +67,12 @@ const Alert = z.object({
   /** Who submitted the prompt that likely triggered the wait, if known. */
   promptBy: z.string().nullable().optional(),
 });
+/** Longer text for a client panel (F8 session panel): catch-up, timeline, co-authors, replay. */
+export const PanelKind = z.enum(['catchup', 'timeline', 'coauthors', 'replay']);
+export type PanelKind = z.infer<typeof PanelKind>;
+const Panel = z.object({ type: z.literal('panel'), kind: PanelKind, text: z.string() });
 export const ServerMsg = z.discriminatedUnion('type', [Welcome, Snapshot, Output, State, Info, ErrorMsg, End, 
-Invite, Alert]);
+Invite, Alert, Panel]);
 export type ServerMsg = z.infer<typeof ServerMsg>;
 export type StateMsg = z.infer<typeof State>;
 function parse<T>(schema: z.ZodType<T>, raw: string): T | null {
