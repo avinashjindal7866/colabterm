@@ -203,6 +203,19 @@ colabterm is built for **trusted local networks**, such as your team's Wi-Fi, yo
 
 ---
 
+## Use with your agent's terms
+
+colabterm shares the agent session running on the host, using the host's account and plan. Anyone who drives types into that account.
+
+- **Check your provider's terms before letting others type.** Some personal plans don't allow making your account available to other people (for example, [Anthropic's terms](https://www.anthropic.com/legal/consumer-terms) for Claude Pro and Max).
+- **Team, enterprise or API-key plans** are usually the right fit for shared sessions.
+- **Want to show without sharing?** Make teammates viewers (`colabterm role <name> viewer`): they watch, and only you type.
+- **Work laptops:** check your company's policy before hosting or joining.
+
+Each host is responsible for following their AI provider's terms and their organization's policies.
+
+---
+
 ## How it works
 
 The host runs your agent inside a pseudo-terminal (`node-pty`) and keeps a headless copy of the screen (`@xterm/headless`). Joiners connect over WebSocket: each one first gets a snapshot of the current screen, then the live output as it happens. Keystrokes from the current driver go straight to the agent; everyone else's keys are held back or queued. Built with TypeScript, Fastify and `ws`.
