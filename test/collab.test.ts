@@ -24,6 +24,18 @@ describe('approval heuristic', () => {
     expect(looksLikeApprovalPrompt('Do you want to allow execution of')).toBe(true);
     expect(looksLikeApprovalPrompt('listing files')).toBe(false);
   });
+
+  it('detects the Aider add-file confirmation from public terminal transcripts', () => {
+    // Aider issue #4691 (v0.86.1) and #3689 (v0.80.0); use only the prompt line.
+    expect(looksLikeApprovalPrompt("Add file to the chat? (Y)es/(N)o/(A)ll/(S)kip all/(D)on't ask again [Yes]: ")).toBe(true);
+    expect(looksLikeApprovalPrompt("Add file to the chat? (Y)es/(N)o/(D)on't ask again [Yes]: ")).toBe(true);
+  });
+
+  it('does not alert on ordinary Aider-looking text', () => {
+    expect(looksLikeApprovalPrompt('Add file to the chat?')).toBe(false);
+    expect(looksLikeApprovalPrompt('Continue? (Y)es/(N)o')).toBe(false);
+    expect(looksLikeApprovalPrompt('Example: Add file to the chat? (Y)es/(N)o')).toBe(false);
+  });
 });
 
 describe('LAN-only lock', () => {
