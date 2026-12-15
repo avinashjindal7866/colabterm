@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import { createServer, connect as tcpConnect } from 'node:net';
 import { createInterface } from 'node:readline/promises';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 import { userInfo } from 'node:os';
 import WebSocket from 'ws';
@@ -25,6 +26,7 @@ const HELP = `colabterm — multiplayer terminal for AI coding agents: share one
   colabterm who | code [--new] | kick <name> | role <name> viewer|contributor
   colabterm timeline | coauthors | catchup | replay
       Owner commands, from another terminal on the host laptop.
+  colabterm --version, -v                                     print the installed version
   colabterm netcheck [<host-ip>]                              test laptop-to-laptop reachability
 Inside a session:  F1 help · F2 drive · F3 who · F4 leave · F5 invite (host)
   F6 draft a prompt · F7 raise hand · F8 session panel (catch-up, timeline, co-authors, replay)
@@ -218,6 +220,12 @@ async function netcheck(argv: string[]): Promise<void> {
 }
 const [cmd, ...rest] = process.argv.slice(2);
 switch (cmd) {
+  case '--version':
+  case '-v': {
+    const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+    console.log(`colabterm ${version}`);
+    break;
+  }
   case 'host': await host(rest); break;
   case 'join': await join_(rest); process.exit(0); break;
   case 'attach': await attach(rest); process.exit(0); break;
