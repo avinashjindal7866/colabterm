@@ -8,6 +8,8 @@ const HINTS = [
   /approve\s+this/i,
   /tool use.*waiting/i,
   /press enter to confirm/i,
+  // Aider marks accelerators as (Y)es/(N)o, not (y/n).
+  /^[ \t]*(?:\x1b\[[0-9;]*m)*Add file to the chat\?[ \t]+\(Y\)es\/\(N\)o(?=\/|[ \t]*(?:\[|:|$))/im,
 ];
 
 export function looksLikeApprovalPrompt(chunk: string): boolean {
